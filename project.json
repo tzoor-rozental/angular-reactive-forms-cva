@@ -1,0 +1,47 @@
+{
+  "name": "demo-reactive-forms",
+  "$schema": "node_modules/nx/schemas/project-schema.json",
+  "includedScripts": [],
+  "projectType": "application",
+  "prefix": "app",
+  "sourceRoot": "./src",
+  "tags": [],
+  "targets": {
+    "extract-i18n": {
+      "executor": "@angular-devkit/build-angular:extract-i18n",
+      "options": {
+        "buildTarget": "demo-reactive-forms:build"
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "options": {
+        "lintFilePatterns": ["./src"]
+      }
+    },
+    "serve-static": {
+      "continuous": true,
+      "executor": "@nx/web:file-server",
+      "options": {
+        "buildTarget": "demo-reactive-forms:build",
+        "port": 4200,
+        "spa": true
+      }
+    },
+    "serve-ssr": {
+      "continuous": true,
+      "executor": "@angular-devkit/build-angular:ssr-dev-server",
+      "configurations": {
+        "development": {
+          "browserTarget": "demo-reactive-forms:build:development",
+          "serverTarget": "demo-reactive-forms:server:development"
+        },
+        "production": {
+          "browserTarget": "demo-reactive-forms:build:production",
+          "serverTarget": "demo-reactive-forms:server:production"
+        }
+      },
+      "defaultConfiguration": "development"
+    }
+  }
+}
