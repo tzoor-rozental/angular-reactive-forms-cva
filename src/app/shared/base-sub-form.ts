@@ -1,10 +1,11 @@
-import { Directive, OnDestroy, inject } from '@angular/core';
+import { Directive, OnDestroy, inject, forwardRef } from '@angular/core';
 import {
   ControlValueAccessor,
   FormGroup,
   NgControl,
   ValidationErrors,
   Validator,
+  NG_VALIDATORS,
 } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 
@@ -12,13 +13,17 @@ import { Subject, takeUntil } from 'rxjs';
  * Abstract base class for sub-form components that implement ControlValueAccessor.
  * This class handles all the boilerplate logic for:
  * - ControlValueAccessor implementation
- * - Validation propagation
+ * - Validation propagation via Validator interface
  * - Change detection
  * - Cleanup
  *
  * Child classes only need to:
- * 1. Call super() in constructor
- * 2. Define their form schema via createFormGroup()
+ * 1. Define their form schema via createFormGroup()
+ * 2. Call initializeForm() in ngOnInit
+ * 3. Add NG_VALIDATORS provider in component metadata
+ *
+ * Per the article: DON'T provide NG_VALUE_ACCESSOR (causes circular dependency).
+ * Instead we inject NgControl and set valueAccessor in constructor.
  */
 @Directive()
 export abstract class BaseSubForm<T = any>
@@ -35,7 +40,24 @@ export abstract class BaseSubForm<T = any>
   constructor() {
     if (this.ngControl) {
       this.ngControl.valueAccessor = this;
+      // Manually register this component as a validator to avoid circular dependency with NG_VALIDATORS provider
+      if (this.ngControl.control) {
+        // Control already exists, add validator
+        this.ngControl.control.addValidators((control) => this.validate());
+      }
     }
+  }
+
+  /**
+   * Returns the NG_VALIDATORS provider for child components to use.
+   * Call this in the component's providers array.
+   */
+  protected static validatorProvider(componentClass: any) {
+    return {
+      provide: NG_VALIDATORS,
+      useExisting: forwardRef(() => componentClass),
+      multi: true
+    };
   }
 
   /**
@@ -58,24 +80,20 @@ export abstract class BaseSubForm<T = any>
         this.onTouched();
       });
 
-    // Subscribe to status changes for validation propagation
+    // Subscribe to status changes to propagate validation state to parent
     this.form.statusChanges
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
-        this.propagateValidationState();
+        // Trigger validation update on parent control
+        if (this.ngControl?.control) {
+          this.ngControl.control.updateValueAndValidity({ emitEvent: true });
+        }
       });
 
-    // Set initial validation state
-    this.propagateValidationState();
-  }
-
-  private propagateValidationState(): void {
-    if (this.ngControl?.control) {
-      if (this.form.invalid) {
-        this.ngControl.control.setErrors({ subFormInvalid: true });
-      } else {
-        this.ngControl.control.setErrors(null);
-      }
+    // Register validator if control exists now (in case it didn't in constructor)
+    if (this.ngControl?.control && !this.ngControl.control.hasValidator((control) => this.validate())) {
+      this.ngControl.control.addValidators((control) => this.validate());
+      this.ngControl.control.updateValueAndValidity({ emitEvent: false });
     }
   }
 
@@ -88,13 +106,7 @@ export abstract class BaseSubForm<T = any>
     if (value) {
       this.form.patchValue(value, { emitEvent: false });
     } else {
-      // Reset the internal form
-      this.form.reset(undefined, { onlySelf: false, emitEvent: true });
-      // Re-propagate validation state in next microtask
-      // This ensures parent's reset() completes before we set errors
-      Promise.resolve().then(() => {
-        this.propagateValidationState();
-      });
+      this.form.reset(undefined, { emitEvent: false });
     }
   }
 
@@ -107,24 +119,13 @@ export abstract class BaseSubForm<T = any>
   }
 
   setDisabledState(isDisabled: boolean): void {
-    if (!this.form) {
-      return;
-    }
-
-    if (isDisabled) {
-      this.form.disable();
-    } else {
-      this.form.enable();
-    }
+    if (!this.form) return;
+    isDisabled ? this.form.disable() : this.form.enable();
   }
 
   // Validator implementation
   validate(): ValidationErrors | null {
-    if (!this.form) {
-      return null;
-    }
-
-    return this.form.valid ? null : { subFormInvalid: true };
+    return this.form?.invalid ? { subFormInvalid: true } : null;
   }
 
   ngOnDestroy(): void {

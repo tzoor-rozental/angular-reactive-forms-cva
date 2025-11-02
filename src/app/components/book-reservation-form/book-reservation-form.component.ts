@@ -1,5 +1,5 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { BookNameSubFormComponent, BookNameFormValue } from '../book-name-sub-form/book-name-sub-form.component';
 import { ReservationDateSubFormComponent, ReservationDateFormValue } from '../reservation-date-sub-form/reservation-date-sub-form.component';
@@ -268,8 +268,7 @@ export class BookReservationFormComponent implements OnInit {
 
   ngOnInit(): void {
     // Parent form is completely ignorant of child schemas!
-    // It only knows the control names, not the internal structure
-    // Validation is handled entirely by the sub-forms
+    // Children manage their own validation via ControlValueAccessor + Validator
     this.form = new FormGroup({
       bookName: new FormControl(null),
       reservationDate: new FormControl(null)
