@@ -75,6 +75,14 @@
       "linter": "eslint",
       "style": "css",
       "unitTestRunner": "vitest"
+    },
+    "@nx/angular:component": {
+      "changeDetection": "OnPush",
+      "style": "css"
+    },
+    "@schematics/angular:component": {
+      "changeDetection": "OnPush",
+      "style": "css"
     }
   },
   "defaultProject": "demo-reactive-forms"

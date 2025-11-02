@@ -1,12 +1,18 @@
-import { Component } from '@angular/core';
-import { RouterModule } from '@angular/router';
-import { NxWelcome } from './nx-welcome';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { BookReservationFormComponent } from './components/book-reservation-form/book-reservation-form.component';
 
 @Component({
-  imports: [NxWelcome, RouterModule],
+  imports: [BookReservationFormComponent],
   selector: 'app-root',
-  templateUrl: './app.html',
-  styleUrl: './app.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<app-book-reservation-form />',
+  styles: [`
+    :host {
+      display: block;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+  `]
 })
 export class App {
   protected title = 'demo-reactive-forms';
