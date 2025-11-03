@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, forwardRef } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors, NG_VALIDATORS } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { BaseSubForm } from '../../shared/base-sub-form';
@@ -96,14 +96,10 @@ export function futureDateValidator(): ValidatorFn {
     }
   `]
 })
-export class ReservationDateSubFormComponent extends BaseSubForm<ReservationDateFormValue> implements OnInit {
+export class ReservationDateSubFormComponent extends BaseSubForm<ReservationDateFormValue> {
 
   get endDateControl(): FormControl {
     return this.form.get('endDate') as FormControl;
-  }
-
-  ngOnInit(): void {
-    this.initializeForm();
   }
 
   /**

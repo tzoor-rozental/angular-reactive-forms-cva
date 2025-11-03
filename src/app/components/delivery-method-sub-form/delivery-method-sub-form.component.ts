@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { BaseSubForm } from '../../shared/base-sub-form';
@@ -107,14 +107,10 @@ export interface DeliveryMethodFormValue {
     }
   `]
 })
-export class DeliveryMethodSubFormComponent extends BaseSubForm<DeliveryMethodFormValue> implements OnInit {
+export class DeliveryMethodSubFormComponent extends BaseSubForm<DeliveryMethodFormValue> {
 
   get deliveryMethodControl(): FormControl {
     return this.form.get('deliveryMethod') as FormControl;
-  }
-
-  ngOnInit(): void {
-    this.initializeForm();
   }
 
   protected createFormGroup(): FormGroup {

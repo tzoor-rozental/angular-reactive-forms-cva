@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, forwardRef } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors, NG_VALIDATORS } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { BaseSubForm } from '../../shared/base-sub-form';
@@ -93,14 +93,10 @@ export function noWhitespaceValidator(): ValidatorFn {
     }
   `]
 })
-export class BookNameSubFormComponent extends BaseSubForm<BookNameFormValue> implements OnInit {
+export class BookNameSubFormComponent extends BaseSubForm<BookNameFormValue> {
 
   get bookNameControl(): FormControl {
     return this.form.get('bookName') as FormControl;
-  }
-
-  ngOnInit(): void {
-    this.initializeForm();
   }
 
   /**

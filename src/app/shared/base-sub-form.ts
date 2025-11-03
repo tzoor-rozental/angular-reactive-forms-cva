@@ -1,76 +1,75 @@
-import { Directive, OnDestroy, inject, forwardRef } from '@angular/core';
+import { Directive, OnInit, OnDestroy, inject } from '@angular/core';
 import {
   ControlValueAccessor,
   FormGroup,
   NgControl,
   ValidationErrors,
   Validator,
-  NG_VALIDATORS,
 } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 
 /**
  * Abstract base class for sub-form components that implement ControlValueAccessor.
- * This class handles all the boilerplate logic for:
- * - ControlValueAccessor implementation
+ *
+ * This class handles all the boilerplate for:
+ * - ControlValueAccessor implementation (writeValue, registerOnChange, etc.)
  * - Validation propagation via Validator interface
- * - Change detection
- * - Cleanup
+ * - Automatic initialization via Angular lifecycle hooks
+ * - Cleanup on component destroy
  *
  * Child classes only need to:
- * 1. Define their form schema via createFormGroup()
- * 2. Call initializeForm() in ngOnInit
- * 3. Add NG_VALIDATORS provider in component metadata
+ * 1. Extend BaseSubForm<YourFormType>
+ * 2. Implement createFormGroup() to define the form schema
  *
- * Per the article: DON'T provide NG_VALUE_ACCESSOR (causes circular dependency).
- * Instead we inject NgControl and set valueAccessor in constructor.
+ * That's it! No manual initialization calls needed.
+ *
+ * Key implementation details:
+ * - We inject NgControl and manually set valueAccessor in constructor
+ *   (avoids circular dependency that would occur with NG_VALUE_ACCESSOR provider)
+ * - We manually register validators in ngOnInit
+ *   (avoids circular dependency that would occur with NG_VALIDATORS provider)
+ * - Form is automatically initialized in ngOnInit (standard Angular lifecycle)
+ * - Early writeValue() calls (before ngOnInit) are buffered and applied after initialization
  */
 @Directive()
-export abstract class BaseSubForm<T = any>
-  implements ControlValueAccessor, Validator, OnDestroy
+export abstract class BaseSubForm<T>
+  implements ControlValueAccessor, Validator, OnInit, OnDestroy
 {
   protected ngControl = inject(NgControl, { self: true, optional: true });
   protected destroy$ = new Subject<void>();
 
   public form!: FormGroup;
+  private initialValue: T | null = null;
 
   private onChange: (value: T | null) => void = () => {};
   private onTouched: () => void = () => {};
 
   constructor() {
     if (this.ngControl) {
+      // Manually set valueAccessor to avoid circular dependency with NG_VALUE_ACCESSOR provider
       this.ngControl.valueAccessor = this;
-      // Manually register this component as a validator to avoid circular dependency with NG_VALIDATORS provider
-      if (this.ngControl.control) {
-        // Control already exists, add validator
-        this.ngControl.control.addValidators((control) => this.validate());
-      }
     }
   }
 
   /**
-   * Returns the NG_VALIDATORS provider for child components to use.
-   * Call this in the component's providers array.
-   */
-  protected static validatorProvider(componentClass: any) {
-    return {
-      provide: NG_VALIDATORS,
-      useExisting: forwardRef(() => componentClass),
-      multi: true
-    };
-  }
-
-  /**
-   * Child classes must implement this method to define their form schema.
+   * Child classes implement this to define their form schema.
    * This is the ONLY method child classes need to implement.
    */
   protected abstract createFormGroup(): FormGroup;
 
   /**
-   * Initializes the form. Call this in ngOnInit of child classes.
+   * Automatically initializes the form using Angular's lifecycle.
+   * Child classes don't need to override this unless they have custom initialization logic.
+   * If overriding, call super.ngOnInit() first.
    */
-  protected initializeForm(): void {
+  ngOnInit(): void {
+    // Create the form from child's schema definition
     this.form = this.createFormGroup();
+
+    // Apply any initial value that was set before initialization
+    if (this.initialValue !== null) {
+      this.form.patchValue(this.initialValue, { emitEvent: false });
+    }
 
     // Subscribe to value changes and propagate to parent
     this.form.valueChanges
@@ -81,25 +80,29 @@ export abstract class BaseSubForm<T = any>
       });
 
     // Subscribe to status changes to propagate validation state to parent
+    // This is necessary because Angular doesn't automatically propagate validation
+    // from ControlValueAccessor to parent control
     this.form.statusChanges
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
-        // Trigger validation update on parent control
         if (this.ngControl?.control) {
           this.ngControl.control.updateValueAndValidity({ emitEvent: true });
         }
       });
 
-    // Register validator if control exists now (in case it didn't in constructor)
-    if (this.ngControl?.control && !this.ngControl.control.hasValidator((control) => this.validate())) {
-      this.ngControl.control.addValidators((control) => this.validate());
+    // Manually register validator to avoid circular dependency with NG_VALIDATORS provider
+    if (this.ngControl?.control) {
+      this.ngControl.control.addValidators(() => this.validate());
       this.ngControl.control.updateValueAndValidity({ emitEvent: false });
     }
   }
 
-  // ControlValueAccessor implementation
+  // ==================== ControlValueAccessor Implementation ====================
+
   writeValue(value: T | null): void {
     if (!this.form) {
+      // Form not initialized yet - buffer the value to apply after ngOnInit
+      this.initialValue = value;
       return;
     }
 
@@ -123,10 +126,13 @@ export abstract class BaseSubForm<T = any>
     isDisabled ? this.form.disable() : this.form.enable();
   }
 
-  // Validator implementation
+  // ==================== Validator Implementation ====================
+
   validate(): ValidationErrors | null {
     return this.form?.invalid ? { subFormInvalid: true } : null;
   }
+
+  // ==================== Cleanup ====================
 
   ngOnDestroy(): void {
     this.destroy$.next();

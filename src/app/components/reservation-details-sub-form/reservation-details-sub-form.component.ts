@@ -1,5 +1,5 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { BaseSubForm } from '../../shared/base-sub-form';
 import { DeliveryMethodSubFormComponent, DeliveryMethodFormValue } from '../delivery-method-sub-form/delivery-method-sub-form.component';
@@ -74,7 +74,7 @@ export interface ReservationDetailsFormValue {
     }
   `]
 })
-export class ReservationDetailsSubFormComponent extends BaseSubForm<ReservationDetailsFormValue> implements OnInit {
+export class ReservationDetailsSubFormComponent extends BaseSubForm<ReservationDetailsFormValue> {
 
   get deliveryMethodControl(): FormControl {
     return this.form.get('deliveryMethod') as FormControl;
@@ -84,19 +84,21 @@ export class ReservationDetailsSubFormComponent extends BaseSubForm<ReservationD
     return this.form.get('reservationDate') as FormControl;
   }
 
-  ngOnInit(): void {
-    this.initializeForm();
-  }
-
   /**
-   * Creates a FormGroup with child controls.
-   * The parent is ignorant that these controls are actually sub-forms!
-   * They just look like regular FormControls to this component.
+   * Creates a FormGroup with child controls that will contain sub-forms.
+   *
+   * Important: We add Validators.required here so these controls are invalid
+   * until the child sub-forms provide values. This ensures proper initialization
+   * order - the parent form sees these as invalid immediately, rather than briefly
+   * valid before child validators register.
+   *
+   * The child sub-forms will add their own additional validation via the Validator
+   * interface, but this required validator ensures consistent behavior during initialization.
    */
   protected createFormGroup(): FormGroup {
     return new FormGroup({
-      deliveryMethod: new FormControl(null),
-      reservationDate: new FormControl(null)
+      deliveryMethod: new FormControl(null, Validators.required),
+      reservationDate: new FormControl(null, Validators.required)
     });
   }
 }
