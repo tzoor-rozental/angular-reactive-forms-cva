@@ -2,11 +2,11 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { BookNameSubFormComponent, BookNameFormValue } from '../book-name-sub-form/book-name-sub-form.component';
-import { ReservationDateSubFormComponent, ReservationDateFormValue } from '../reservation-date-sub-form/reservation-date-sub-form.component';
+import { ReservationDetailsSubFormComponent, ReservationDetailsFormValue } from '../reservation-details-sub-form/reservation-details-sub-form.component';
 
 export interface BookReservationFormValue {
   bookName: BookNameFormValue;
-  reservationDate: ReservationDateFormValue;
+  reservationDetails: ReservationDetailsFormValue;
 }
 
 /**
@@ -31,7 +31,7 @@ export interface BookReservationFormValue {
     CommonModule,
     ReactiveFormsModule,
     BookNameSubFormComponent,
-    ReservationDateSubFormComponent
+    ReservationDetailsSubFormComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -47,9 +47,9 @@ export interface BookReservationFormValue {
           <app-book-name-sub-form formControlName="bookName" />
         </div>
 
-        <!-- Reservation Date Sub-Form -->
+        <!-- Reservation Details Sub-Form (demonstrates nesting!) -->
         <div class="form-section">
-          <app-reservation-date-sub-form formControlName="reservationDate" />
+          <app-reservation-details-sub-form formControlName="reservationDetails" />
         </div>
 
         <!-- Form Actions -->
@@ -85,9 +85,9 @@ export interface BookReservationFormValue {
             </span>
           </div>
           <div class="status-item">
-            <span class="status-label">Reservation Date Valid:</span>
-            <span class="status-value" [class.valid]="reservationDateControl.valid" [class.invalid]="reservationDateControl.invalid">
-              {{ reservationDateControl.valid ? 'Valid ✓' : 'Invalid ✗' }}
+            <span class="status-label">Reservation Details Valid:</span>
+            <span class="status-value" [class.valid]="reservationDetailsControl.valid" [class.invalid]="reservationDetailsControl.invalid">
+              {{ reservationDetailsControl.valid ? 'Valid ✓' : 'Invalid ✗' }}
             </span>
           </div>
         </div>
@@ -102,8 +102,12 @@ export interface BookReservationFormValue {
             <span class="data-value">{{ submittedData.bookName.bookName }}</span>
           </div>
           <div class="data-item">
+            <span class="data-label">Delivery Method:</span>
+            <span class="data-value">{{ submittedData.reservationDetails.deliveryMethod.deliveryMethod === 'pickup' ? 'Pick up from library' : 'Receive via delivery' }}</span>
+          </div>
+          <div class="data-item">
             <span class="data-label">Return By:</span>
-            <span class="data-value">{{ submittedData.reservationDate.endDate | date }}</span>
+            <span class="data-value">{{ submittedData.reservationDetails.reservationDate.endDate | date }}</span>
           </div>
         </div>
       </div>
@@ -262,16 +266,17 @@ export class BookReservationFormComponent implements OnInit {
     return this.form.get('bookName') as FormControl;
   }
 
-  get reservationDateControl(): FormControl {
-    return this.form.get('reservationDate') as FormControl;
+  get reservationDetailsControl(): FormControl {
+    return this.form.get('reservationDetails') as FormControl;
   }
 
   ngOnInit(): void {
     // Parent form is completely ignorant of child schemas!
     // Children manage their own validation via ControlValueAccessor + Validator
+    // Notice: reservationDetails is itself a sub-form that contains other sub-forms!
     this.form = new FormGroup({
       bookName: new FormControl(null),
-      reservationDate: new FormControl(null)
+      reservationDetails: new FormControl(null)
     });
   }
 
