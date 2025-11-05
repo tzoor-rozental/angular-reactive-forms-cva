@@ -105,10 +105,18 @@ export class ReservationDateSubFormComponent extends BaseSubForm<ReservationDate
   /**
    * This is the ONLY method we need to implement!
    * We define our form schema here with all validations.
+   *
+   * Note: Initial value is set to 7 days from today.
+   * This will be restored when form.reset() is called.
    */
   protected createFormGroup(): FormGroup {
+    // Calculate initial date (7 days from today)
+    const initialDate = new Date();
+    initialDate.setDate(initialDate.getDate() + 7);
+    const initialDateString = initialDate.toISOString().split('T')[0];
+
     return new FormGroup({
-      endDate: new FormControl('', {
+      endDate: new FormControl(initialDateString, {
         validators: [
           Validators.required,
           futureDateValidator()

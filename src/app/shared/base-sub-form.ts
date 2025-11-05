@@ -40,6 +40,7 @@ export abstract class BaseSubForm<T>
 
   public form!: FormGroup;
   private initialValue: T | null = null;
+  private defaultFormValue: T | null = null; // Store the default value from createFormGroup
 
   private onChange: (value: T | null) => void = () => {};
   private onTouched: () => void = () => {};
@@ -65,6 +66,9 @@ export abstract class BaseSubForm<T>
   ngOnInit(): void {
     // Create the form from child's schema definition
     this.form = this.createFormGroup();
+
+    // Store the default value so we can reset to it later
+    this.defaultFormValue = this.form.value;
 
     // Apply any initial value that was set before initialization
     if (this.initialValue !== null) {
@@ -95,21 +99,51 @@ export abstract class BaseSubForm<T>
       this.ngControl.control.addValidators(() => this.validate());
       this.ngControl.control.updateValueAndValidity({ emitEvent: false });
     }
+
+    // Emit initial form value to parent so it knows about our defaults
+    this.onChange(this.form.value);
   }
 
   // ==================== ControlValueAccessor Implementation ====================
 
-  writeValue(value: T | null): void {
+  writeValue(value: T | null | undefined): void {
     if (!this.form) {
       // Form not initialized yet - buffer the value to apply after ngOnInit
-      this.initialValue = value;
+      this.initialValue = value === undefined ? null : value;
       return;
     }
 
-    if (value) {
-      this.form.patchValue(value, { emitEvent: false });
-    } else {
+    if (value === undefined) {
+      // Reset to default values using a two-step process:
+      // Step 1: Propagate undefined to child controls (handles nested ControlValueAccessors)
+      Object.keys(this.form.controls).forEach(key => {
+        this.form.get(key)?.setValue(undefined, { emitEvent: false });
+      });
+
+      // Step 2: Patch with stored defaults, but only for non-null values
+      // This handles leaf forms with actual default values while avoiding
+      // overwriting nested CVA defaults with null
+      if (this.defaultFormValue) {
+        const patchValue: any = {};
+        Object.keys(this.defaultFormValue).forEach(key => {
+          const defaultVal = (this.defaultFormValue as any)[key];
+          if (defaultVal !== null) {
+            patchValue[key] = defaultVal;
+          }
+        });
+        if (Object.keys(patchValue).length > 0) {
+          this.form.patchValue(patchValue, { emitEvent: false });
+        }
+      }
+
+      // Emit the current form value (which now contains all defaults) to parent
+      this.onChange(this.form.value);
+    } else if (value === null) {
+      // Clear the form (set to null/empty)
       this.form.reset(undefined, { emitEvent: false });
+    } else {
+      // Set specific value
+      this.form.patchValue(value, { emitEvent: false });
     }
   }
 
@@ -122,8 +156,15 @@ export abstract class BaseSubForm<T>
   }
 
   setDisabledState(isDisabled: boolean): void {
-    if (!this.form) return;
-    isDisabled ? this.form.disable() : this.form.enable();
+    if (!this.form) {
+      return;
+    }
+    
+    if (isDisabled) {
+      this.form.disable();
+    } else {
+      this.form.enable();
+    }
   }
 
   // ==================== Validator Implementation ====================

@@ -69,8 +69,11 @@ export interface BookReservationFormValue {
           >
             Reserve Book
           </button>
-          <button type="button" (click)="onReset()" class="btn btn-secondary">
-            Reset
+          <button type="button" (click)="onClear()" class="btn btn-secondary">
+            Clear
+          </button>
+          <button type="button" (click)="onResetToDefaults()" class="btn btn-secondary">
+            Reset to Defaults
           </button>
         </div>
 
@@ -301,6 +304,9 @@ export class BookReservationFormComponent implements OnInit {
     // Parent form is completely ignorant of child schemas!
     // Children manage their own validation via ControlValueAccessor + Validator
     // Notice: reservationDetails is itself a sub-form that contains other sub-forms!
+    //
+    // Note: We initialize with null, but children will emit their default values
+    // during their ngOnInit, so the form will populate with valid defaults automatically
     this.form = new FormGroup({
       bookName: new FormControl(null),
       reservationDetails: new FormControl(null),
@@ -314,8 +320,17 @@ export class BookReservationFormComponent implements OnInit {
     }
   }
 
-  onReset(): void {
+  onClear(): void {
     this.form.reset();
+    this.submittedData = null;
+  }
+
+  onResetToDefaults(): void {
+    // Reset each control to its default value by setting to undefined
+    // This triggers writeValue(undefined) in the child components,
+    // which tells them to restore their default values
+    this.bookNameControl.setValue(undefined);
+    this.reservationDetailsControl.setValue(undefined);
     this.submittedData = null;
   }
 }

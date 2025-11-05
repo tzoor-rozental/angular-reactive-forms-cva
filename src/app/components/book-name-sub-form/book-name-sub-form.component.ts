@@ -102,10 +102,13 @@ export class BookNameSubFormComponent extends BaseSubForm<BookNameFormValue> {
   /**
    * This is the ONLY method we need to implement!
    * We define our form schema here with all validations.
+   *
+   * Note: The initial value 'The Hobbit' will be used when form.reset() is called.
+   * This demonstrates how initial values propagate through nested forms automatically.
    */
   protected createFormGroup(): FormGroup {
     return new FormGroup({
-      bookName: new FormControl('', {
+      bookName: new FormControl('The Hobbit', {
         validators: [
           Validators.required,
           Validators.minLength(3),

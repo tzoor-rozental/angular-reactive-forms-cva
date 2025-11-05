@@ -113,9 +113,13 @@ export class DeliveryMethodSubFormComponent extends BaseSubForm<DeliveryMethodFo
     return this.form.get('deliveryMethod') as FormControl;
   }
 
+  /**
+   * Define the form schema with initial value.
+   * Initial value 'pickup' will be restored when form.reset() is called.
+   */
   protected createFormGroup(): FormGroup {
     return new FormGroup({
-      deliveryMethod: new FormControl<DeliveryMethodType | null>(null, {
+      deliveryMethod: new FormControl<DeliveryMethodType>('pickup', {
         validators: [Validators.required],
         updateOn: 'change'
       })

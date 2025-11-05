@@ -55,8 +55,12 @@ class BookReservationFormPage {
     return this.page.locator('button[type="submit"]');
   }
 
-  get resetButton() {
-    return this.page.locator('button[type="button"]');
+  get clearButton() {
+    return this.page.locator('button[type="button"]:has-text("Clear")');
+  }
+
+  get resetToDefaultsButton() {
+    return this.page.locator('button[type="button"]:has-text("Reset to Defaults")');
   }
 
   get bookNameError() {
@@ -81,6 +85,11 @@ class BookReservationFormPage {
 
   get reservationDetailsStatusValue() {
     return this.page.locator('.status-item:has-text("Reservation Details Valid:") .status-value');
+  }
+
+  // Alias for backward compatibility with tests that check date status
+  get dateStatusValue() {
+    return this.reservationDetailsStatusValue;
   }
 
   get submittedData() {
@@ -120,8 +129,12 @@ class BookReservationFormPage {
     await this.submitButton.click();
   }
 
-  async reset() {
-    await this.resetButton.click();
+  async clear() {
+    await this.clearButton.click();
+  }
+
+  async resetToDefaults() {
+    await this.resetToDefaultsButton.click();
   }
 
   async fillValidForm() {
@@ -144,17 +157,22 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await expect(page.locator('h2')).toContainText('Book Reservation Form');
     });
 
-    test('should have empty form fields initially', async () => {
-      await expect(formPage.bookNameInput).toHaveValue('');
-      await expect(formPage.dateInput).toHaveValue('');
+    test('should have initial default values', async () => {
+      // Form now has initial values
+      await expect(formPage.bookNameInput).toHaveValue('The Hobbit');
+      await expect(formPage.deliveryMethodPickupRadio).toBeChecked();
+      const expected7DaysDate = getFormattedDate(7);
+      await expect(formPage.dateInput).toHaveValue(expected7DaysDate);
     });
 
-    test('should have submit button disabled initially', async () => {
-      await expect(formPage.submitButton).toBeDisabled();
+    test('should have submit button enabled initially (form starts valid)', async () => {
+      // Form has valid initial values, so submit is enabled
+      await expect(formPage.submitButton).toBeEnabled();
     });
 
-    test('should show form as invalid initially', async () => {
-      await expect(formPage.formStatusValue).toContainText('Invalid ✗');
+    test('should show form as valid initially (has default values)', async () => {
+      // Form starts valid because it has valid initial values
+      await expect(formPage.formStatusValue).toContainText('Valid ✓');
     });
 
     test('should not display error messages initially', async () => {
@@ -322,7 +340,7 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await formPage.fillDeliveryMethod('pickup');
       await expect(formPage.deliveryMethodPickupRadio).toBeChecked();
 
-      await formPage.reset();
+      await formPage.clear();
 
       await expect(formPage.deliveryMethodPickupRadio).not.toBeChecked();
       await expect(formPage.deliveryMethodDeliveryRadio).not.toBeChecked();
@@ -337,13 +355,15 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
     });
 
     test('should propagate delivery method validation to parent', async () => {
-      // Fill only delivery method - still invalid (date missing)
+      // Clear form, then fill only delivery method - still invalid (date missing)
+      await formPage.clear();
       await formPage.fillDeliveryMethod('pickup');
       await expect(formPage.reservationDetailsStatusValue).toContainText('Invalid ✗');
     });
 
     test('should propagate date validation to parent', async () => {
-      // Fill only date - still invalid (delivery method missing)
+      // Clear form, then fill only date - still invalid (delivery method missing)
+      await formPage.clear();
       await formPage.fillDate(FUTURE_DATE);
       await expect(formPage.reservationDetailsStatusValue).toContainText('Invalid ✗');
     });
@@ -368,7 +388,7 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await expect(formPage.reservationDetailsStatusValue).toContainText('Valid ✓');
 
       // Reset clears delivery method
-      await formPage.reset();
+      await formPage.clear();
       await expect(formPage.reservationDetailsStatusValue).toContainText('Invalid ✗');
     });
   });
@@ -403,24 +423,27 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
   });
 
   test.describe('Parent Form Validation and Status Propagation', () => {
-    test('should keep form invalid when both fields are empty', async () => {
+    test('should keep form invalid when all fields are cleared', async () => {
+      // Clear the form (it starts with valid initial values)
+      await formPage.clear();
+
       await expect(formPage.formStatusValue).toContainText('Invalid ✗');
       await expect(formPage.submitButton).toBeDisabled();
     });
 
-    test('should keep form invalid when only book name is valid', async () => {
+    test('should keep form invalid when only book name is valid (others cleared)', async () => {
+      // Clear and fill only book name
+      await formPage.clear();
       await formPage.fillBookName(VALID_BOOK_NAME);
-      await formPage.bookNameInput.blur(); // Trigger validation
-
-      //  Try to interact with delivery method - touching field triggers validation
-      await formPage.deliveryMethodPickupRadio.click({force: true});
-      await formPage.dateInput.click();
 
       await expect(formPage.formStatusValue).toContainText('Invalid ✗');
       await expect(formPage.submitButton).toBeDisabled();
     });
 
-    test('should keep form invalid when only date is valid', async () => {
+    test('should keep form invalid when only delivery method and date valid (book name cleared)', async () => {
+      // Clear and fill only delivery and date
+      await formPage.clear();
+      await formPage.fillDeliveryMethod('pickup');
       await formPage.fillDate(FUTURE_DATE);
 
       await expect(formPage.formStatusValue).toContainText('Invalid ✗');
@@ -490,13 +513,19 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
     });
 
     test('should update all status indicators in real-time', async () => {
+      // Clear form first to test progression from invalid to valid
+      await formPage.clear();
+
+      // Initially all invalid
+      await expect(formPage.formStatusValue).toContainText('Invalid ✗');
+
       // Book name becomes valid
       await formPage.fillBookName(VALID_BOOK_NAME);
       await expect(formPage.bookNameStatusValue).toContainText('Valid ✓');
 
-      // Delivery method becomes valid, date still missing
+      // Delivery method selected
       await formPage.fillDeliveryMethod('pickup');
-      await expect(formPage.reservationDetailsStatusValue).toContainText('Invalid ✗');
+      await expect(formPage.reservationDetailsStatusValue).toContainText('Invalid ✗'); // Date still missing
       await expect(formPage.formStatusValue).toContainText('Invalid ✗'); // Still invalid
 
       // Date becomes valid - entire form valid
@@ -575,24 +604,24 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
     });
   });
 
-  test.describe('Form Reset', () => {
+  test.describe('Form Clear', () => {
     test('should clear book name field', async () => {
       await formPage.fillBookName(VALID_BOOK_NAME);
-      await formPage.reset();
+      await formPage.clear();
 
       await expect(formPage.bookNameInput).toHaveValue('');
     });
 
     test('should clear date field', async () => {
       await formPage.fillDate(FUTURE_DATE);
-      await formPage.reset();
+      await formPage.clear();
 
       await expect(formPage.dateInput).toHaveValue('');
     });
 
     test('should clear both fields when form is valid', async () => {
       await formPage.fillValidForm();
-      await formPage.reset();
+      await formPage.clear();
 
       await expect(formPage.bookNameInput).toHaveValue('');
       await expect(formPage.dateInput).toHaveValue('');
@@ -602,7 +631,7 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await formPage.fillValidForm();
       await expect(formPage.formStatusValue).toContainText('Valid ✓');
 
-      await formPage.reset();
+      await formPage.clear();
 
       await expect(formPage.formStatusValue).toContainText('Invalid ✗');
       await expect(formPage.submitButton).toBeDisabled();
@@ -613,27 +642,27 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await formPage.submit();
       await expect(formPage.submittedData).toBeVisible();
 
-      await formPage.reset();
+      await formPage.clear();
 
       await expect(formPage.submittedData).not.toBeVisible();
     });
 
-    test('should not show error messages after reset', async () => {
+    test('should not show error messages after clear', async () => {
       await formPage.fillBookName(SHORT_BOOK_NAME);
       await formPage.fillDate(YESTERDAY);
       await formPage.bookNameInput.blur();
       await formPage.dateInput.blur();
 
-      await formPage.reset();
+      await formPage.clear();
 
       await expect(formPage.bookNameError).not.toBeVisible();
       await expect(formPage.dateError).not.toBeVisible();
     });
 
-    test('should allow filling form again after reset', async () => {
+    test('should allow filling form again after clear', async () => {
       await formPage.fillValidForm();
       await formPage.submit();
-      await formPage.reset();
+      await formPage.clear();
 
       await formPage.fillBookName('New Book');
       await formPage.fillDeliveryMethod('delivery');
@@ -644,8 +673,162 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
     });
   });
 
+  test.describe('Reset to Defaults', () => {
+    test('should restore initial book name ("The Hobbit")', async () => {
+      // Change the value
+      await formPage.fillBookName('Different Book');
+      await expect(formPage.bookNameInput).toHaveValue('Different Book');
+
+      // Reset to defaults
+      await formPage.resetToDefaults();
+
+      // Should restore to initial value
+      await expect(formPage.bookNameInput).toHaveValue('The Hobbit');
+    });
+
+    test('should restore initial delivery method ("pickup")', async () => {
+      // Change the value
+      await formPage.fillDeliveryMethod('delivery');
+      await expect(formPage.deliveryMethodDeliveryRadio).toBeChecked();
+
+      // Reset to defaults
+      await formPage.resetToDefaults();
+
+      // Should restore to initial value
+      await expect(formPage.deliveryMethodPickupRadio).toBeChecked();
+      await expect(formPage.deliveryMethodDeliveryRadio).not.toBeChecked();
+    });
+
+    test('should restore initial date (7 days from today)', async () => {
+      // Change the value
+      await formPage.fillDate(TOMORROW);
+      await expect(formPage.dateInput).toHaveValue(TOMORROW);
+
+      // Reset to defaults
+      await formPage.resetToDefaults();
+
+      // Should restore to initial value (7 days from today)
+      const expected7DaysDate = getFormattedDate(7);
+      await expect(formPage.dateInput).toHaveValue(expected7DaysDate);
+    });
+
+    test('should restore all fields to initial values at once', async () => {
+      // Change all values
+      await formPage.fillBookName('Changed Book');
+      await formPage.fillDeliveryMethod('delivery');
+      await formPage.fillDate(TOMORROW);
+
+      // Reset to defaults
+      await formPage.resetToDefaults();
+
+      // All should restore to initial values
+      await expect(formPage.bookNameInput).toHaveValue('The Hobbit');
+      await expect(formPage.deliveryMethodPickupRadio).toBeChecked();
+      const expected7DaysDate = getFormattedDate(7);
+      await expect(formPage.dateInput).toHaveValue(expected7DaysDate);
+    });
+
+    test('should make form valid after reset to defaults', async () => {
+      // Form starts invalid (empty) and then user fills it with invalid data
+      await formPage.fillBookName('AB'); // Too short
+      await expect(formPage.formStatusValue).toContainText('Invalid ✗');
+
+      // Reset to defaults (all initial values are valid)
+      await formPage.resetToDefaults();
+
+      // Form should be valid
+      await expect(formPage.formStatusValue).toContainText('Valid ✓');
+      await expect(formPage.submitButton).not.toBeDisabled();
+    });
+
+    test('should clear submitted data when reset to defaults', async () => {
+      // Submit form
+      await formPage.fillValidForm();
+      await formPage.submit();
+      await expect(formPage.submittedData).toBeVisible();
+
+      // Reset to defaults
+      await formPage.resetToDefaults();
+
+      // Submitted data should be cleared
+      await expect(formPage.submittedData).not.toBeVisible();
+    });
+
+    test('should not show error messages after reset to defaults', async () => {
+      // Fill with invalid data
+      await formPage.fillBookName(SHORT_BOOK_NAME);
+      await formPage.fillDate(YESTERDAY);
+      await formPage.bookNameInput.blur();
+      await formPage.dateInput.blur();
+
+      // Errors should be visible
+      await expect(formPage.bookNameError).toBeVisible();
+      await expect(formPage.dateError).toBeVisible();
+
+      // Reset to defaults
+      await formPage.resetToDefaults();
+
+      // Errors should not be visible (initial values are valid)
+      await expect(formPage.bookNameError).not.toBeVisible();
+      await expect(formPage.dateError).not.toBeVisible();
+    });
+
+    test('should allow form submission with default values', async () => {
+      // Reset to defaults
+      await formPage.resetToDefaults();
+
+      // Form should be valid and submittable
+      await expect(formPage.submitButton).not.toBeDisabled();
+      await formPage.submit();
+
+      // Should show submitted data with default values
+      await expect(formPage.submittedData).toBeVisible();
+      await expect(formPage.submittedBookName).toContainText('The Hobbit');
+      await expect(formPage.submittedDeliveryMethod).toContainText('Pick up from library');
+    });
+
+    test('should work correctly after multiple resets', async () => {
+      // First reset to defaults
+      await formPage.resetToDefaults();
+      await expect(formPage.bookNameInput).toHaveValue('The Hobbit');
+
+      // Change value
+      await formPage.fillBookName('Book 1');
+      await expect(formPage.bookNameInput).toHaveValue('Book 1');
+
+      // Second reset to defaults
+      await formPage.resetToDefaults();
+      await expect(formPage.bookNameInput).toHaveValue('The Hobbit');
+
+      // Change value again
+      await formPage.fillBookName('Book 2');
+      await expect(formPage.bookNameInput).toHaveValue('Book 2');
+
+      // Third reset to defaults
+      await formPage.resetToDefaults();
+      await expect(formPage.bookNameInput).toHaveValue('The Hobbit');
+    });
+
+    test('should differ from clear button behavior', async () => {
+      // Fill form with some values
+      await formPage.fillBookName('Some Book');
+
+      // Clear button should empty the form
+      await formPage.clear();
+      await expect(formPage.bookNameInput).toHaveValue('');
+
+      // Reset to defaults should restore initial values
+      await formPage.resetToDefaults();
+      await expect(formPage.bookNameInput).toHaveValue('The Hobbit');
+      await expect(formPage.bookNameInput).not.toHaveValue('');
+    });
+  });
+
   test.describe('Edge Cases and User Interactions', () => {
     test('should handle rapid typing in book name field', async () => {
+      // Clear the default value first
+      await formPage.bookNameInput.clear();
+
       const chars = VALID_BOOK_NAME.split('');
       for (const char of chars) {
         await formPage.bookNameInput.type(char, { delay: 10 });
@@ -704,9 +887,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
 
     test('should handle multiple resets in a row', async () => {
       await formPage.fillValidForm();
-      await formPage.reset();
-      await formPage.reset();
-      await formPage.reset();
+      await formPage.clear();
+      await formPage.clear();
+      await formPage.clear();
 
       await expect(formPage.bookNameInput).toHaveValue('');
       await expect(formPage.dateInput).toHaveValue('');
@@ -786,15 +969,17 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
     });
 
     test('should use correct styling for invalid status', async () => {
-      // Trigger some interaction to get invalid state
-      await formPage.bookNameInput.focus();
-      await formPage.bookNameInput.blur();
+      // Clear form to get invalid state
+      await formPage.clear();
 
       await expect(formPage.formStatusValue).toHaveClass(/invalid/);
       await expect(formPage.bookNameStatusValue).toHaveClass(/invalid/);
     });
 
     test('should update status indicators independently', async () => {
+      // Clear form first to start from invalid state
+      await formPage.clear();
+
       // Only book name valid
       await formPage.fillBookName(VALID_BOOK_NAME);
       await expect(formPage.bookNameStatusValue).toHaveClass(/valid/);
@@ -817,7 +1002,7 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await expect(formPage.bookNameStatusValue).toContainText('✓');
       await expect(formPage.reservationDetailsStatusValue).toContainText('✓');
 
-      await formPage.reset();
+      await formPage.clear();
 
       await expect(formPage.formStatusValue).toContainText('✗');
       await expect(formPage.bookNameStatusValue).toContainText('✗');
@@ -843,9 +1028,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
 
     test('should have visible and accessible buttons', async () => {
       await expect(formPage.submitButton).toBeVisible();
-      await expect(formPage.resetButton).toBeVisible();
+      await expect(formPage.clearButton).toBeVisible();
       await expect(formPage.submitButton).toContainText('Reserve Book');
-      await expect(formPage.resetButton).toContainText('Reset');
+      await expect(formPage.clearButton).toContainText('Clear');
     });
 
     test('should show form title and description', async ({ page }) => {
