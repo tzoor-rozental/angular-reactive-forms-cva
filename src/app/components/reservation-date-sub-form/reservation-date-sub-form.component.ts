@@ -1,20 +1,22 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { ReactiveFormsModule, FormControl, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors, NG_VALIDATORS } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+import {
+  ReactiveFormsModule,
+  FormControl,
+  FormGroup,
+  Validators,
+  ValidatorFn,
+  AbstractControl,
+  ValidationErrors,
+} from '@angular/forms';
 import { BaseSubForm } from '../../shared/base-sub-form';
 
 export interface ReservationDateFormValue {
   endDate: string;
 }
 
-/**
- * Custom validator to ensure the date is in the future
- */
 export function futureDateValidator(): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
-    if (!control.value) {
-      return null;
-    }
+    if (!control.value) return null;
 
     const selectedDate = new Date(control.value);
     const today = new Date();
@@ -24,14 +26,10 @@ export function futureDateValidator(): ValidatorFn {
   };
 }
 
-/**
- * Sub-form component for reservation end date input.
- * Again, notice how clean this is - we only define the form schema!
- */
 @Component({
   selector: 'app-reservation-date-sub-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="sub-form-container">
@@ -39,22 +37,19 @@ export function futureDateValidator(): ValidatorFn {
         Reservation End Date
         <span class="required">*</span>
       </label>
-      <input
-        type="date"
-        [formControl]="endDateControl"
-        class="form-input"
-      />
-      <div class="error-message" *ngIf="endDateControl.invalid && endDateControl.dirty">
-        <span *ngIf="endDateControl.hasError('required')">
-          Reservation end date is required
-        </span>
-        <span *ngIf="endDateControl.hasError('pastDate')">
-          Reservation end date must be today or in the future
-        </span>
+      <input type="date" [formControl]="endDateControl" class="form-input" />
+      @if (endDateControl.invalid && endDateControl.dirty) {
+      <div class="error-message">
+        @if (endDateControl.hasError('required')) {
+        <span>Reservation end date is required</span>
+        } @if (endDateControl.hasError('pastDate')) {
+        <span>Reservation end date must be today or in the future</span>
+        }
       </div>
+      }
     </div>
   `,
-  styles: [`
+  styles: `
     .sub-form-container {
       display: flex;
       flex-direction: column;
@@ -94,35 +89,23 @@ export function futureDateValidator(): ValidatorFn {
       font-size: 0.75rem;
       margin-top: 0.25rem;
     }
-  `]
+  `,
 })
 export class ReservationDateSubFormComponent extends BaseSubForm<ReservationDateFormValue> {
-
-  get endDateControl(): FormControl {
+  get endDateControl() {
     return this.form.get('endDate') as FormControl;
   }
 
-  /**
-   * This is the ONLY method we need to implement!
-   * We define our form schema here with all validations.
-   *
-   * Note: Initial value is set to 7 days from today.
-   * This will be restored when form.reset() is called.
-   */
-  protected createFormGroup(): FormGroup {
-    // Calculate initial date (7 days from today)
+  protected createFormGroup() {
     const initialDate = new Date();
     initialDate.setDate(initialDate.getDate() + 7);
     const initialDateString = initialDate.toISOString().split('T')[0];
 
     return new FormGroup({
       endDate: new FormControl(initialDateString, {
-        validators: [
-          Validators.required,
-          futureDateValidator()
-        ],
-        updateOn: 'change'
-      })
+        validators: [Validators.required, futureDateValidator()],
+        updateOn: 'change',
+      }),
     });
   }
 }

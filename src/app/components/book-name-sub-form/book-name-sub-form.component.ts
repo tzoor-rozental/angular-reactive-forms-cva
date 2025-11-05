@@ -1,33 +1,30 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { ReactiveFormsModule, FormControl, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors, NG_VALIDATORS } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+import {
+  ReactiveFormsModule,
+  FormControl,
+  FormGroup,
+  Validators,
+  ValidatorFn,
+  AbstractControl,
+  ValidationErrors,
+} from '@angular/forms';
 import { BaseSubForm } from '../../shared/base-sub-form';
 
 export interface BookNameFormValue {
   bookName: string;
 }
 
-/**
- * Custom validator to reject whitespace-only inputs
- */
 export function noWhitespaceValidator(): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
-    if (!control.value) {
-      return null;
-    }
-    const isWhitespace = control.value.trim().length === 0;
-    return isWhitespace ? { whitespace: true } : null;
+    if (!control.value) return null;
+    return control.value.trim().length === 0 ? { whitespace: true } : null;
   };
 }
 
-/**
- * Sub-form component for book name input.
- * Notice how clean this is - we only define the form schema!
- */
 @Component({
   selector: 'app-book-name-sub-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="sub-form-container">
@@ -41,17 +38,18 @@ export function noWhitespaceValidator(): ValidatorFn {
         class="form-input"
         placeholder="Enter book name"
       />
-      <div class="error-message" *ngIf="bookNameControl.invalid && bookNameControl.dirty">
-        <span *ngIf="bookNameControl.hasError('required')">
-          Book name is required
-        </span>
-        <span *ngIf="bookNameControl.hasError('minlength')">
-          Book name must be at least 3 characters
-        </span>
+      @if (bookNameControl.invalid && bookNameControl.dirty) {
+      <div class="error-message">
+        @if (bookNameControl.hasError('required')) {
+        <span>Book name is required</span>
+        } @if (bookNameControl.hasError('minlength')) {
+        <span>Book name must be at least 3 characters</span>
+        }
       </div>
+      }
     </div>
   `,
-  styles: [`
+  styles: `
     .sub-form-container {
       display: flex;
       flex-direction: column;
@@ -91,31 +89,23 @@ export function noWhitespaceValidator(): ValidatorFn {
       font-size: 0.75rem;
       margin-top: 0.25rem;
     }
-  `]
+  `,
 })
 export class BookNameSubFormComponent extends BaseSubForm<BookNameFormValue> {
-
-  get bookNameControl(): FormControl {
+  get bookNameControl() {
     return this.form.get('bookName') as FormControl;
   }
 
-  /**
-   * This is the ONLY method we need to implement!
-   * We define our form schema here with all validations.
-   *
-   * Note: The initial value 'The Hobbit' will be used when form.reset() is called.
-   * This demonstrates how initial values propagate through nested forms automatically.
-   */
-  protected createFormGroup(): FormGroup {
+  protected createFormGroup() {
     return new FormGroup({
       bookName: new FormControl('The Hobbit', {
         validators: [
           Validators.required,
           Validators.minLength(3),
-          noWhitespaceValidator()
+          noWhitespaceValidator(),
         ],
-        updateOn: 'change'
-      })
+        updateOn: 'change',
+      }),
     });
   }
 }

@@ -1,6 +1,10 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+import {
+  ReactiveFormsModule,
+  FormControl,
+  FormGroup,
+  Validators,
+} from '@angular/forms';
 import { BaseSubForm } from '../../shared/base-sub-form';
 
 export type DeliveryMethodType = 'pickup' | 'delivery';
@@ -9,14 +13,10 @@ export interface DeliveryMethodFormValue {
   deliveryMethod: DeliveryMethodType;
 }
 
-/**
- * Leaf-level sub-form component for delivery method selection.
- * This demonstrates that our pattern works for simple radio button groups.
- */
 @Component({
   selector: 'app-delivery-method-sub-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="sub-form-container">
@@ -44,14 +44,16 @@ export interface DeliveryMethodFormValue {
           <span class="radio-label">Receive via delivery</span>
         </label>
       </div>
-      <div class="error-message" *ngIf="deliveryMethodControl.invalid && deliveryMethodControl.dirty">
-        <span *ngIf="deliveryMethodControl.hasError('required')">
-          Please select a delivery method
-        </span>
+      @if (deliveryMethodControl.invalid && deliveryMethodControl.dirty) {
+      <div class="error-message">
+        @if (deliveryMethodControl.hasError('required')) {
+        <span>Please select a delivery method</span>
+        }
       </div>
+      }
     </div>
   `,
-  styles: [`
+  styles: `
     .sub-form-container {
       display: flex;
       flex-direction: column;
@@ -105,24 +107,19 @@ export interface DeliveryMethodFormValue {
       font-size: 0.75rem;
       margin-top: 0.25rem;
     }
-  `]
+  `,
 })
 export class DeliveryMethodSubFormComponent extends BaseSubForm<DeliveryMethodFormValue> {
-
-  get deliveryMethodControl(): FormControl {
+  get deliveryMethodControl() {
     return this.form.get('deliveryMethod') as FormControl;
   }
 
-  /**
-   * Define the form schema with initial value.
-   * Initial value 'pickup' will be restored when form.reset() is called.
-   */
-  protected createFormGroup(): FormGroup {
+  protected createFormGroup() {
     return new FormGroup({
       deliveryMethod: new FormControl<DeliveryMethodType>('pickup', {
         validators: [Validators.required],
-        updateOn: 'change'
-      })
+        updateOn: 'change',
+      }),
     });
   }
 }

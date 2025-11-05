@@ -60,7 +60,9 @@ class BookReservationFormPage {
   }
 
   get resetToDefaultsButton() {
-    return this.page.locator('button[type="button"]:has-text("Reset to Defaults")');
+    return this.page.locator(
+      'button[type="button"]:has-text("Reset to Defaults")'
+    );
   }
 
   get bookNameError() {
@@ -76,15 +78,21 @@ class BookReservationFormPage {
   }
 
   get formStatusValue() {
-    return this.page.locator('.status-item:has-text("Form Status:") .status-value');
+    return this.page.locator(
+      '.status-item:has-text("Form Status:") .status-value'
+    );
   }
 
   get bookNameStatusValue() {
-    return this.page.locator('.status-item:has-text("Book Name Valid:") .status-value');
+    return this.page.locator(
+      '.status-item:has-text("Book Name Valid:") .status-value'
+    );
   }
 
   get reservationDetailsStatusValue() {
-    return this.page.locator('.status-item:has-text("Reservation Details Valid:") .status-value');
+    return this.page.locator(
+      '.status-item:has-text("Reservation Details Valid:") .status-value'
+    );
   }
 
   // Alias for backward compatibility with tests that check date status
@@ -101,7 +109,9 @@ class BookReservationFormPage {
   }
 
   get submittedDeliveryMethod() {
-    return this.page.locator('.data-item:has-text("Delivery Method:") .data-value');
+    return this.page.locator(
+      '.data-item:has-text("Delivery Method:") .data-value'
+    );
   }
 
   get submittedDate() {
@@ -188,7 +198,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await formPage.bookNameInput.blur();
 
       await expect(formPage.bookNameError).toBeVisible();
-      await expect(formPage.bookNameError).toContainText('Book name is required');
+      await expect(formPage.bookNameError).toContainText(
+        'Book name is required'
+      );
     });
 
     test('should show minlength error when input is less than 3 characters', async () => {
@@ -196,7 +208,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await formPage.bookNameInput.blur();
 
       await expect(formPage.bookNameError).toBeVisible();
-      await expect(formPage.bookNameError).toContainText('must be at least 3 characters');
+      await expect(formPage.bookNameError).toContainText(
+        'must be at least 3 characters'
+      );
     });
 
     test('should accept exactly 3 characters (boundary condition)', async () => {
@@ -250,7 +264,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await formPage.dateInput.blur();
 
       await expect(formPage.dateError).toBeVisible();
-      await expect(formPage.dateError).toContainText('Reservation end date is required');
+      await expect(formPage.dateError).toContainText(
+        'Reservation end date is required'
+      );
     });
 
     test('should show past date error when date is in the past', async () => {
@@ -258,7 +274,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await formPage.dateInput.blur();
 
       await expect(formPage.dateError).toBeVisible();
-      await expect(formPage.dateError).toContainText('must be today or in the future');
+      await expect(formPage.dateError).toContainText(
+        'must be today or in the future'
+      );
     });
 
     test('should accept today as a valid date (boundary condition)', async () => {
@@ -267,7 +285,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await formPage.dateInput.blur();
 
       await expect(formPage.dateError).not.toBeVisible();
-      await expect(formPage.reservationDetailsStatusValue).toContainText('Valid ✓');
+      await expect(formPage.reservationDetailsStatusValue).toContainText(
+        'Valid ✓'
+      );
     });
 
     test('should accept tomorrow as a valid date', async () => {
@@ -276,7 +296,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await formPage.dateInput.blur();
 
       await expect(formPage.dateError).not.toBeVisible();
-      await expect(formPage.reservationDetailsStatusValue).toContainText('Valid ✓');
+      await expect(formPage.reservationDetailsStatusValue).toContainText(
+        'Valid ✓'
+      );
     });
 
     test('should accept future dates', async () => {
@@ -285,7 +307,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await formPage.dateInput.blur();
 
       await expect(formPage.dateError).not.toBeVisible();
-      await expect(formPage.reservationDetailsStatusValue).toContainText('Valid ✓');
+      await expect(formPage.reservationDetailsStatusValue).toContainText(
+        'Valid ✓'
+      );
     });
 
     test('should show error when changing from valid to invalid date', async () => {
@@ -295,7 +319,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await formPage.fillDate(YESTERDAY);
 
       await expect(formPage.dateError).toBeVisible();
-      await expect(formPage.reservationDetailsStatusValue).toContainText('Invalid ✗');
+      await expect(formPage.reservationDetailsStatusValue).toContainText(
+        'Invalid ✗'
+      );
     });
   });
 
@@ -358,38 +384,50 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       // Clear form, then fill only delivery method - still invalid (date missing)
       await formPage.clear();
       await formPage.fillDeliveryMethod('pickup');
-      await expect(formPage.reservationDetailsStatusValue).toContainText('Invalid ✗');
+      await expect(formPage.reservationDetailsStatusValue).toContainText(
+        'Invalid ✗'
+      );
     });
 
     test('should propagate date validation to parent', async () => {
       // Clear form, then fill only date - still invalid (delivery method missing)
       await formPage.clear();
       await formPage.fillDate(FUTURE_DATE);
-      await expect(formPage.reservationDetailsStatusValue).toContainText('Invalid ✗');
+      await expect(formPage.reservationDetailsStatusValue).toContainText(
+        'Invalid ✗'
+      );
     });
 
     test('should be invalid when either delivery or date is invalid', async () => {
       // Valid delivery, invalid date
       await formPage.fillDeliveryMethod('pickup');
       await formPage.fillDate(YESTERDAY);
-      await expect(formPage.reservationDetailsStatusValue).toContainText('Invalid ✗');
+      await expect(formPage.reservationDetailsStatusValue).toContainText(
+        'Invalid ✗'
+      );
     });
 
     test('should be valid only when both delivery and date are valid', async () => {
       await formPage.fillDeliveryMethod('pickup');
       await formPage.fillDate(FUTURE_DATE);
-      await expect(formPage.reservationDetailsStatusValue).toContainText('Valid ✓');
+      await expect(formPage.reservationDetailsStatusValue).toContainText(
+        'Valid ✓'
+      );
     });
 
     test('should invalidate when clearing delivery method by resetting', async () => {
       // Make valid
       await formPage.fillDeliveryMethod('pickup');
       await formPage.fillDate(FUTURE_DATE);
-      await expect(formPage.reservationDetailsStatusValue).toContainText('Valid ✓');
+      await expect(formPage.reservationDetailsStatusValue).toContainText(
+        'Valid ✓'
+      );
 
       // Reset clears delivery method
       await formPage.clear();
-      await expect(formPage.reservationDetailsStatusValue).toContainText('Invalid ✗');
+      await expect(formPage.reservationDetailsStatusValue).toContainText(
+        'Invalid ✗'
+      );
     });
   });
 
@@ -400,7 +438,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await formPage.fillDate(FUTURE_DATE);
       await formPage.submit();
 
-      await expect(formPage.submittedDeliveryMethod).toContainText('Pick up from library');
+      await expect(formPage.submittedDeliveryMethod).toContainText(
+        'Pick up from library'
+      );
     });
 
     test('should display selected delivery method (delivery) in submitted data', async () => {
@@ -409,7 +449,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await formPage.fillDate(FUTURE_DATE);
       await formPage.submit();
 
-      await expect(formPage.submittedDeliveryMethod).toContainText('Receive via delivery');
+      await expect(formPage.submittedDeliveryMethod).toContainText(
+        'Receive via delivery'
+      );
     });
 
     test('should preserve delivery method selection after submission', async () => {
@@ -475,7 +517,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
 
       await expect(formPage.formStatusValue).toContainText('Valid ✓');
       await expect(formPage.bookNameStatusValue).toContainText('Valid ✓');
-      await expect(formPage.reservationDetailsStatusValue).toContainText('Valid ✓');
+      await expect(formPage.reservationDetailsStatusValue).toContainText(
+        'Valid ✓'
+      );
       await expect(formPage.submitButton).toBeEnabled();
     });
 
@@ -525,12 +569,16 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
 
       // Delivery method selected
       await formPage.fillDeliveryMethod('pickup');
-      await expect(formPage.reservationDetailsStatusValue).toContainText('Invalid ✗'); // Date still missing
+      await expect(formPage.reservationDetailsStatusValue).toContainText(
+        'Invalid ✗'
+      ); // Date still missing
       await expect(formPage.formStatusValue).toContainText('Invalid ✗'); // Still invalid
 
       // Date becomes valid - entire form valid
       await formPage.fillDate(FUTURE_DATE);
-      await expect(formPage.reservationDetailsStatusValue).toContainText('Valid ✓');
+      await expect(formPage.reservationDetailsStatusValue).toContainText(
+        'Valid ✓'
+      );
       await expect(formPage.formStatusValue).toContainText('Valid ✓');
     });
   });
@@ -548,7 +596,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await formPage.submit();
 
       await expect(formPage.submittedData).toBeVisible();
-      await expect(formPage.submittedData).toContainText('Reservation Confirmed!');
+      await expect(formPage.submittedData).toContainText(
+        'Reservation Confirmed!'
+      );
     });
 
     test('should display correct submitted book name', async () => {
@@ -575,7 +625,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       await formPage.submit();
 
       await expect(formPage.submittedData).toBeVisible();
-      await expect(formPage.submittedBookName).toContainText(MIN_LENGTH_BOOK_NAME);
+      await expect(formPage.submittedBookName).toContainText(
+        MIN_LENGTH_BOOK_NAME
+      );
     });
 
     test('should allow multiple submissions with different data', async () => {
@@ -784,7 +836,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
       // Should show submitted data with default values
       await expect(formPage.submittedData).toBeVisible();
       await expect(formPage.submittedBookName).toContainText('The Hobbit');
-      await expect(formPage.submittedDeliveryMethod).toContainText('Pick up from library');
+      await expect(formPage.submittedDeliveryMethod).toContainText(
+        'Pick up from library'
+      );
     });
 
     test('should work correctly after multiple resets', async () => {
@@ -1013,7 +1067,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
   test.describe('Accessibility and UX', () => {
     test('should have proper labels for form fields', async ({ page }) => {
       const bookNameLabel = page.locator('label:has-text("Book Name")');
-      const deliveryMethodLabel = page.locator('label:has-text("Delivery Method")');
+      const deliveryMethodLabel = page.locator(
+        'label:has-text("Delivery Method")'
+      );
       const dateLabel = page.locator('label:has-text("Reservation End Date")');
 
       await expect(bookNameLabel).toBeVisible();
@@ -1034,7 +1090,9 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
     });
 
     test('should show form title and description', async ({ page }) => {
-      await expect(page.locator('.form-title')).toContainText('Book Reservation Form');
+      await expect(page.locator('.form-title')).toContainText(
+        'Book Reservation Form'
+      );
       await expect(page.locator('.form-description')).toBeVisible();
     });
   });

@@ -1,33 +1,33 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+import {
+  ReactiveFormsModule,
+  FormControl,
+  FormGroup,
+  Validators,
+} from '@angular/forms';
 import { BaseSubForm } from '../../shared/base-sub-form';
-import { DeliveryMethodSubFormComponent, DeliveryMethodFormValue } from '../delivery-method-sub-form/delivery-method-sub-form.component';
-import { ReservationDateSubFormComponent, ReservationDateFormValue } from '../reservation-date-sub-form/reservation-date-sub-form.component';
+import {
+  DeliveryMethodSubFormComponent,
+  DeliveryMethodFormValue,
+} from '../delivery-method-sub-form/delivery-method-sub-form.component';
+import {
+  ReservationDateSubFormComponent,
+  ReservationDateFormValue,
+} from '../reservation-date-sub-form/reservation-date-sub-form.component';
 
 export interface ReservationDetailsFormValue {
   deliveryMethod: DeliveryMethodFormValue;
   reservationDate: ReservationDateFormValue;
 }
 
-/**
- * Intermediary sub-form component that wraps other sub-forms.
- * This demonstrates arbitrary nesting - a sub-form can contain other sub-forms!
- *
- * Key insight: This component is BOTH:
- * - A sub-form (implements ControlValueAccessor) from the parent's perspective
- * - A parent form (contains child FormControls) from its children's perspective
- *
- * The BaseSubForm pattern handles all the complexity of bridging these two roles.
- */
+// Intermediary sub-form demonstrating arbitrary nesting - acts as both CVA child and form parent
 @Component({
   selector: 'app-reservation-details-sub-form',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     DeliveryMethodSubFormComponent,
-    ReservationDateSubFormComponent
+    ReservationDateSubFormComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -46,7 +46,7 @@ export interface ReservationDetailsFormValue {
       </div>
     </div>
   `,
-  styles: [`
+  styles: `
     .reservation-details-container {
       display: flex;
       flex-direction: column;
@@ -72,33 +72,14 @@ export interface ReservationDetailsFormValue {
       border-radius: 0.25rem;
       border: 1px solid #e5e7eb;
     }
-  `]
+  `,
 })
 export class ReservationDetailsSubFormComponent extends BaseSubForm<ReservationDetailsFormValue> {
-
-  get deliveryMethodControl(): FormControl {
-    return this.form.get('deliveryMethod') as FormControl;
-  }
-
-  get reservationDateControl(): FormControl {
-    return this.form.get('reservationDate') as FormControl;
-  }
-
-  /**
-   * Creates a FormGroup with child controls that will contain sub-forms.
-   *
-   * Important: We add Validators.required here so these controls are invalid
-   * until the child sub-forms provide values. This ensures proper initialization
-   * order - the parent form sees these as invalid immediately, rather than briefly
-   * valid before child validators register.
-   *
-   * The child sub-forms will add their own additional validation via the Validator
-   * interface, but this required validator ensures consistent behavior during initialization.
-   */
-  protected createFormGroup(): FormGroup {
+  protected createFormGroup() {
+    // Required validators ensure proper initialization until children emit defaults
     return new FormGroup({
       deliveryMethod: new FormControl(null, Validators.required),
-      reservationDate: new FormControl(null, Validators.required)
+      reservationDate: new FormControl(null, Validators.required),
     });
   }
 }

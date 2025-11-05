@@ -1,6 +1,6 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, signal } from '@angular/core';
 import { ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import {
   BookNameSubFormComponent,
   BookNameFormValue,
@@ -15,27 +15,13 @@ export interface BookReservationFormValue {
   reservationDetails: ReservationDetailsFormValue;
 }
 
-/**
- * Parent form component that aggregates sub-forms.
- * Notice how the parent is completely ignorant of the child form schemas!
- *
- * The parent only knows:
- * - Which sub-form components to use
- * - How to structure them in the UI
- *
- * The parent does NOT know:
- * - What fields are in each sub-form
- * - What validations are applied
- * - The internal structure of sub-forms
- *
- * Yet validation propagates perfectly from children to parent!
- */
+// Parent form is completely ignorant of child schemas - children manage their own validation
 @Component({
   selector: 'app-book-reservation-form',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
+    DatePipe,
     BookNameSubFormComponent,
     ReservationDetailsSubFormComponent,
   ],
@@ -48,19 +34,16 @@ export interface BookReservationFormValue {
       </p>
 
       <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form">
-        <!-- Book Name Sub-Form -->
         <div class="form-section">
           <app-book-name-sub-form formControlName="bookName" />
         </div>
 
-        <!-- Reservation Details Sub-Form (demonstrates nesting!) -->
         <div class="form-section">
           <app-reservation-details-sub-form
             formControlName="reservationDetails"
           />
         </div>
 
-        <!-- Form Actions -->
         <div class="form-actions">
           <button
             type="submit"
@@ -72,12 +55,15 @@ export interface BookReservationFormValue {
           <button type="button" (click)="onClear()" class="btn btn-secondary">
             Clear
           </button>
-          <button type="button" (click)="onResetToDefaults()" class="btn btn-secondary">
+          <button
+            type="button"
+            (click)="onResetToDefaults()"
+            class="btn btn-secondary"
+          >
             Reset to Defaults
           </button>
         </div>
 
-        <!-- Form Status Display -->
         <div class="form-status">
           <div class="status-item">
             <span class="status-label">Form Status:</span>
@@ -112,225 +98,214 @@ export interface BookReservationFormValue {
         </div>
       </form>
 
-      <!-- Submitted Data Display -->
-      <div *ngIf="submittedData" class="submitted-data">
+      @if (submittedData(); as data) {
+      <div class="submitted-data">
         <h3 class="submitted-title">Reservation Confirmed!</h3>
         <div class="data-display">
           <div class="data-item">
             <span class="data-label">Book Name:</span>
-            <span class="data-value">{{
-              submittedData.bookName.bookName
-            }}</span>
+            <span class="data-value">{{ data.bookName.bookName }}</span>
           </div>
           <div class="data-item">
             <span class="data-label">Delivery Method:</span>
-            <span class="data-value">{{
-              submittedData.reservationDetails.deliveryMethod.deliveryMethod ===
-              'pickup'
-                ? 'Pick up from library'
-                : 'Receive via delivery'
-            }}</span>
+            <span class="data-value">
+              {{
+                data.reservationDetails.deliveryMethod.deliveryMethod ===
+                'pickup'
+                  ? 'Pick up from library'
+                  : 'Receive via delivery'
+              }}
+            </span>
           </div>
           <div class="data-item">
             <span class="data-label">Return By:</span>
             <span class="data-value">{{
-              submittedData.reservationDetails.reservationDate.endDate | date
+              data.reservationDetails.reservationDate.endDate | date
             }}</span>
           </div>
         </div>
       </div>
+      }
     </div>
   `,
-  styles: [
-    `
-      .reservation-form-container {
-        max-width: 600px;
-        margin: 2rem auto;
-        padding: 2rem;
-        background: white;
-        border-radius: 0.5rem;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-      }
+  styles: `
+    .reservation-form-container {
+      max-width: 600px;
+      margin: 2rem auto;
+      padding: 2rem;
+      background: white;
+      border-radius: 0.5rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
 
-      .form-title {
-        font-size: 1.5rem;
-        font-weight: 700;
-        color: #1f2937;
-        margin-bottom: 0.5rem;
-      }
+    .form-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #1f2937;
+      margin-bottom: 0.5rem;
+    }
 
-      .form-description {
-        color: #6b7280;
-        font-size: 0.875rem;
-        margin-bottom: 2rem;
-      }
+    .form-description {
+      color: #6b7280;
+      font-size: 0.875rem;
+      margin-bottom: 2rem;
+    }
 
-      .form {
-        display: flex;
-        flex-direction: column;
-        gap: 1.5rem;
-      }
+    .form {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
 
-      .form-section {
-        background: #f9fafb;
-        padding: 1.25rem;
-        border-radius: 0.375rem;
-        border: 1px solid #e5e7eb;
-      }
+    .form-section {
+      background: #f9fafb;
+      padding: 1.25rem;
+      border-radius: 0.375rem;
+      border: 1px solid #e5e7eb;
+    }
 
-      .form-actions {
-        display: flex;
-        gap: 1rem;
-        margin-top: 1rem;
-      }
+    .form-actions {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
 
-      .btn {
-        padding: 0.625rem 1.25rem;
-        border-radius: 0.375rem;
-        font-weight: 500;
-        font-size: 0.875rem;
-        cursor: pointer;
-        transition: all 0.2s;
-        border: none;
-      }
+    .btn {
+      padding: 0.625rem 1.25rem;
+      border-radius: 0.375rem;
+      font-weight: 500;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+    }
 
-      .btn-primary {
-        background: #3b82f6;
-        color: white;
-      }
+    .btn-primary {
+      background: #3b82f6;
+      color: white;
+    }
 
-      .btn-primary:hover:not(:disabled) {
-        background: #2563eb;
-      }
+    .btn-primary:hover:not(:disabled) {
+      background: #2563eb;
+    }
 
-      .btn-primary:disabled {
-        background: #9ca3af;
-        cursor: not-allowed;
-      }
+    .btn-primary:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
 
-      .btn-secondary {
-        background: #e5e7eb;
-        color: #374151;
-      }
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #374151;
+    }
 
-      .btn-secondary:hover {
-        background: #d1d5db;
-      }
+    .btn-secondary:hover {
+      background: #d1d5db;
+    }
 
-      .form-status {
-        margin-top: 1.5rem;
-        padding: 1rem;
-        background: #f3f4f6;
-        border-radius: 0.375rem;
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-      }
+    .form-status {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      background: #f3f4f6;
+      border-radius: 0.375rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
 
-      .status-item {
-        display: flex;
-        justify-content: space-between;
-        font-size: 0.875rem;
-      }
+    .status-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.875rem;
+    }
 
-      .status-label {
-        color: #6b7280;
-        font-weight: 500;
-      }
+    .status-label {
+      color: #6b7280;
+      font-weight: 500;
+    }
 
-      .status-value {
-        font-weight: 600;
-      }
+    .status-value {
+      font-weight: 600;
+    }
 
-      .status-value.valid {
-        color: #10b981;
-      }
+    .status-value.valid {
+      color: #10b981;
+    }
 
-      .status-value.invalid {
-        color: #ef4444;
-      }
+    .status-value.invalid {
+      color: #ef4444;
+    }
 
-      .submitted-data {
-        margin-top: 2rem;
-        padding: 1.5rem;
-        background: #ecfdf5;
-        border: 2px solid #10b981;
-        border-radius: 0.5rem;
-      }
+    .submitted-data {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      background: #ecfdf5;
+      border: 2px solid #10b981;
+      border-radius: 0.5rem;
+    }
 
-      .submitted-title {
-        color: #047857;
-        font-size: 1.25rem;
-        font-weight: 600;
-        margin-bottom: 1rem;
-      }
+    .submitted-title {
+      color: #047857;
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
 
-      .data-display {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-      }
+    .data-display {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
 
-      .data-item {
-        display: flex;
-        justify-content: space-between;
-      }
+    .data-item {
+      display: flex;
+      justify-content: space-between;
+    }
 
-      .data-label {
-        color: #065f46;
-        font-weight: 500;
-      }
+    .data-label {
+      color: #065f46;
+      font-weight: 500;
+    }
 
-      .data-value {
-        color: #047857;
-        font-weight: 600;
-      }
-    `,
-  ],
+    .data-value {
+      color: #047857;
+      font-weight: 600;
+    }
+  `,
 })
-export class BookReservationFormComponent implements OnInit {
-  form!: FormGroup;
-  submittedData: BookReservationFormValue | null = null;
+export class BookReservationFormComponent {
+  // Children emit defaults on init, so form starts valid
+  form = new FormGroup({
+    bookName: new FormControl(null),
+    reservationDetails: new FormControl(null),
+  });
 
-  get bookNameControl(): FormControl {
+  submittedData = signal<BookReservationFormValue | null>(null);
+
+  get bookNameControl() {
     return this.form.get('bookName') as FormControl;
   }
 
-  get reservationDetailsControl(): FormControl {
+  get reservationDetailsControl() {
     return this.form.get('reservationDetails') as FormControl;
   }
 
-  ngOnInit(): void {
-    // Parent form is completely ignorant of child schemas!
-    // Children manage their own validation via ControlValueAccessor + Validator
-    // Notice: reservationDetails is itself a sub-form that contains other sub-forms!
-    //
-    // Note: We initialize with null, but children will emit their default values
-    // during their ngOnInit, so the form will populate with valid defaults automatically
-    this.form = new FormGroup({
-      bookName: new FormControl(null),
-      reservationDetails: new FormControl(null),
-    });
-  }
-
-  onSubmit(): void {
+  onSubmit() {
     if (this.form.valid) {
-      this.submittedData = this.form.value;
-      console.log('Form submitted:', this.submittedData);
+      this.submittedData.set(this.form.value as BookReservationFormValue);
+      console.log('Form submitted:', this.form.value);
     }
   }
 
-  onClear(): void {
+  onClear() {
     this.form.reset();
-    this.submittedData = null;
+    this.submittedData.set(null);
   }
 
-  onResetToDefaults(): void {
-    // Reset each control to its default value by setting to undefined
-    // This triggers writeValue(undefined) in the child components,
-    // which tells them to restore their default values
+  // undefined triggers writeValue(undefined) in children to restore their defaults
+  onResetToDefaults() {
     this.bookNameControl.setValue(undefined);
     this.reservationDetailsControl.setValue(undefined);
-    this.submittedData = null;
+    this.submittedData.set(null);
   }
 }
