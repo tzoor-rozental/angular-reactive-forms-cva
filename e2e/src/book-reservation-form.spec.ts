@@ -66,15 +66,15 @@ class BookReservationFormPage {
   }
 
   get bookNameError() {
-    return this.page.locator('app-book-name-sub-form .error-message');
+    return this.page.locator('.form-section:has-text("Book Name") .error-message');
   }
 
   get deliveryMethodError() {
-    return this.page.locator('app-delivery-method-sub-form .error-message');
+    return this.page.locator('app-reservation-details-sub-form .sub-form-group:has-text("Delivery Method") .error-message');
   }
 
   get dateError() {
-    return this.page.locator('app-reservation-date-sub-form .error-message');
+    return this.page.locator('app-reservation-details-sub-form .sub-form-group:has-text("Reservation End Date") .error-message');
   }
 
   get formStatusValue() {

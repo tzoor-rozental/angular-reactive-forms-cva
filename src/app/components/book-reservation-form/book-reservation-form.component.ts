@@ -1,17 +1,20 @@
-import { Component, ChangeDetectionStrategy, signal } from '@angular/core';
-import { ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
+import {Component, ChangeDetectionStrategy, signal } from '@angular/core';
+import { ReactiveFormsModule, FormControl, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors } from '@angular/forms';
 import { DatePipe } from '@angular/common';
-import {
-  BookNameSubFormComponent,
-  BookNameFormValue,
-} from '../book-name-sub-form/book-name-sub-form.component';
 import {
   ReservationDetailsSubFormComponent,
   ReservationDetailsFormValue,
 } from '../reservation-details-sub-form/reservation-details-sub-form.component';
 
+function noWhitespaceValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    if (!control.value) return null;
+    return control.value.trim().length === 0 ? { whitespace: true } : null;
+  };
+}
+
 export interface BookReservationFormValue {
-  bookName: BookNameFormValue;
+  bookName: string;
   reservationDetails: ReservationDetailsFormValue;
 }
 
@@ -22,7 +25,6 @@ export interface BookReservationFormValue {
   imports: [
     ReactiveFormsModule,
     DatePipe,
-    BookNameSubFormComponent,
     ReservationDetailsSubFormComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,7 +37,25 @@ export interface BookReservationFormValue {
 
       <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form">
         <div class="form-section">
-          <app-book-name-sub-form formControlName="bookName" />
+          <label class="field-label">
+            Book Name
+            <span class="required">*</span>
+          </label>
+          <input
+            type="text"
+            [formControl]="bookNameControl"
+            class="field-input"
+            placeholder="Enter book name"
+          />
+          @if (bookNameControl.invalid && bookNameControl.dirty) {
+          <div class="error-message">
+            @if (bookNameControl.hasError('required')) {
+            <span>Book name is required</span>
+            } @if (bookNameControl.hasError('minlength')) {
+            <span>Book name must be at least 3 characters</span>
+            }
+          </div>
+          }
         </div>
 
         <div class="form-section">
@@ -104,14 +124,13 @@ export interface BookReservationFormValue {
         <div class="data-display">
           <div class="data-item">
             <span class="data-label">Book Name:</span>
-            <span class="data-value">{{ data.bookName.bookName }}</span>
+            <span class="data-value">{{ data.bookName }}</span>
           </div>
           <div class="data-item">
             <span class="data-label">Delivery Method:</span>
             <span class="data-value">
               {{
-                data.reservationDetails.deliveryMethod.deliveryMethod ===
-                'pickup'
+                data.reservationDetails.deliveryMethod === 'pickup'
                   ? 'Pick up from library'
                   : 'Receive via delivery'
               }}
@@ -120,10 +139,11 @@ export interface BookReservationFormValue {
           <div class="data-item">
             <span class="data-label">Return By:</span>
             <span class="data-value">{{
-              data.reservationDetails.reservationDate.endDate | date
+              data.reservationDetails.reservationDate | date
             }}</span>
           </div>
         </div>
+        <div>{{ jsonData() }}</div>
       </div>
       }
     </div>
@@ -162,6 +182,43 @@ export interface BookReservationFormValue {
       padding: 1.25rem;
       border-radius: 0.375rem;
       border: 1px solid #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .field-label {
+      font-weight: 500;
+      color: #374151;
+      font-size: 0.875rem;
+    }
+
+    .required {
+      color: #dc2626;
+    }
+
+    .field-input {
+      padding: 0.625rem;
+      border: 1px solid #d1d5db;
+      border-radius: 0.375rem;
+      font-size: 0.875rem;
+      transition: all 0.2s;
+    }
+
+    .field-input:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .field-input.ng-invalid.ng-dirty {
+      border-color: #dc2626;
+    }
+
+    .error-message {
+      color: #dc2626;
+      font-size: 0.75rem;
+      margin-top: 0.25rem;
     }
 
     .form-actions {
@@ -274,17 +331,24 @@ export interface BookReservationFormValue {
   `,
 })
 export class BookReservationFormComponent {
-  // Children emit defaults on init, so form starts valid
+  private bookNameDefaultValue = 'The Hobbit';
+
+  bookNameControl = new FormControl(this.bookNameDefaultValue, {
+    validators: [
+      Validators.required,
+      Validators.minLength(3),
+      noWhitespaceValidator(),
+    ],
+    updateOn: 'change',
+  });
+
   form = new FormGroup({
-    bookName: new FormControl(null),
+    bookName: this.bookNameControl,
     reservationDetails: new FormControl(null),
   });
 
   submittedData = signal<BookReservationFormValue | null>(null);
-
-  get bookNameControl() {
-    return this.form.get('bookName') as FormControl;
-  }
+  jsonData = signal<string | null>(null);
 
   get reservationDetailsControl() {
     return this.form.get('reservationDetails') as FormControl;
@@ -294,6 +358,7 @@ export class BookReservationFormComponent {
     if (this.form.valid) {
       this.submittedData.set(this.form.value as BookReservationFormValue);
       console.log('Form submitted:', this.form.value);
+      this.jsonData.set(JSON.stringify(this.submittedData()));
     }
   }
 
@@ -302,9 +367,9 @@ export class BookReservationFormComponent {
     this.submittedData.set(null);
   }
 
-  // undefined triggers writeValue(undefined) in children to restore their defaults
+  // Restore form defaults
   onResetToDefaults() {
-    this.bookNameControl.setValue(undefined);
+    this.bookNameControl.setValue(this.bookNameDefaultValue);
     this.reservationDetailsControl.setValue(undefined);
     this.submittedData.set(null);
   }
