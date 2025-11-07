@@ -6,7 +6,7 @@ import {
   ValidationErrors,
   Validator,
 } from '@angular/forms';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, takeUntil, distinctUntilChanged } from 'rxjs';
 
 /**
  * Base class for sub-form components using ControlValueAccessor pattern.
@@ -46,14 +46,19 @@ export abstract class BaseSubForm<T>
     }
 
     // Propagate value changes to parent
-    this.form.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((value) => {
-      this.onChange(value);
-      this.onTouched();
-    });
+    this.form.valueChanges
+      .pipe(
+        distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((value) => {
+        this.onChange(value);
+        this.onTouched();
+      });
 
     // Propagate validation status to parent
     this.form.statusChanges.pipe(takeUntil(this.destroy$)).subscribe(() => {
-      this.ngControl?.control?.updateValueAndValidity({ emitEvent: true });
+      this.ngControl?.control?.updateValueAndValidity({ emitEvent: false });
     });
 
     // Manual validator registration avoids circular dependency with NG_VALIDATORS provider
