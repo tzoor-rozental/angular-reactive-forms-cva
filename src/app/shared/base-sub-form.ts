@@ -76,7 +76,11 @@ export abstract class BaseSubForm<T>
 
   setDisabledState(isDisabled: boolean): void {
     if (!this.form) return;
-    isDisabled ? this.form.disable() : this.form.enable();
+    if (isDisabled) {
+      this.form.disable();
+    } else {
+      this.form.enable();
+    }
   }
 
   validate(): ValidationErrors | null {

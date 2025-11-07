@@ -43,10 +43,10 @@ export interface ReservationDetailsFormValue {
       </div>
 
       <div class="sub-form-group">
-        <label class="field-label">
+        <div class="field-label">
           Delivery Method
           <span class="required">*</span>
-        </label>
+        </div>
         <div class="radio-group">
           <label class="radio-option">
             <input
@@ -80,8 +80,12 @@ export interface ReservationDetailsFormValue {
         <label class="field-label">
           Reservation End Date
           <span class="required">*</span>
+          <input
+            type="date"
+            [formControl]="reservationDateControl"
+            class="field-input"
+          />
         </label>
-        <input type="date" [formControl]="reservationDateControl" class="field-input" />
         @if (reservationDateControl.invalid && reservationDateControl.dirty) {
         <div class="error-message">
           @if (reservationDateControl.hasError('required')) {

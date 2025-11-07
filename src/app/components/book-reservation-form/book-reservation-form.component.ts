@@ -1,5 +1,13 @@
-import {Component, ChangeDetectionStrategy, signal } from '@angular/core';
-import { ReactiveFormsModule, FormControl, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors } from '@angular/forms';
+import { Component, ChangeDetectionStrategy, signal } from '@angular/core';
+import {
+  ReactiveFormsModule,
+  FormControl,
+  FormGroup,
+  Validators,
+  ValidatorFn,
+  AbstractControl,
+  ValidationErrors,
+} from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import {
   ReservationDetailsSubFormComponent,
@@ -22,11 +30,7 @@ export interface BookReservationFormValue {
 @Component({
   selector: 'app-book-reservation-form',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    DatePipe,
-    ReservationDetailsSubFormComponent,
-  ],
+  imports: [ReactiveFormsModule, DatePipe, ReservationDetailsSubFormComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="reservation-form-container">
@@ -40,13 +44,13 @@ export interface BookReservationFormValue {
           <label class="field-label">
             Book Name
             <span class="required">*</span>
+            <input
+              type="text"
+              [formControl]="bookNameControl"
+              class="field-input"
+              placeholder="Enter book name"
+            />
           </label>
-          <input
-            type="text"
-            [formControl]="bookNameControl"
-            class="field-input"
-            placeholder="Enter book name"
-          />
           @if (bookNameControl.invalid && bookNameControl.dirty) {
           <div class="error-message">
             @if (bookNameControl.hasError('required')) {

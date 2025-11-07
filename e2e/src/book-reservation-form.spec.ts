@@ -1068,7 +1068,7 @@ test.describe('Book Reservation Form - Comprehensive E2E Tests', () => {
     test('should have proper labels for form fields', async ({ page }) => {
       const bookNameLabel = page.locator('label:has-text("Book Name")');
       const deliveryMethodLabel = page.locator(
-        'label:has-text("Delivery Method")'
+        '.field-label:has-text("Delivery Method")'
       );
       const dateLabel = page.locator('label:has-text("Reservation End Date")');
 
