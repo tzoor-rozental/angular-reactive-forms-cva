@@ -1,107 +1,160 @@
-# Demo Reactive Forms - Clean Sub-Form Architecture
+# Angular Reactive Forms - ControlValueAccessor Pattern
 
-A clean implementation of Angular reactive forms divided into sub-forms with complete validation propagation between parent and child forms.
+A clean implementation of Angular reactive forms showcasing the **ControlValueAccessor (CVA)** pattern with nested sub-forms and minimal boilerplate through base class abstraction.
 
 ## Architecture Overview
 
-This demo showcases a **smart refactoring pattern** that reduces sub-form initialization logic, allowing developers to focus mainly on defining their form schema.
+This demo showcases how to properly implement Angular's **ControlValueAccessor** interface with a reusable base class that eliminates boilerplate while maintaining clean separation of concerns.
 
 ### Key Features
 
-1. **Sub-forms as Reusable Components**: Each form field is encapsulated in its own sub-form component
-2. **Complete Schema Isolation**: Parent form is completely ignorant of child form schemas
-3. **Automatic Validation Propagation**: Validations flow seamlessly from child to parent forms
-4. **Minimal Boilerplate**: Sub-forms only need to define their schema - all ControlValueAccessor logic is handled by the base class
-5. **Type-Safe**: Full TypeScript support with typed form values
+1. **ControlValueAccessor Pattern**: Sub-forms integrate seamlessly with Angular's form system
+2. **Base Class Abstraction**: `BaseSubForm<T>` handles all CVA boilerplate automatically
+3. **Smart Value Handling**: Distinguishes between reset (`undefined`), clear (`null`), and update (value)
+4. **Automatic Validation Propagation**: Child form validation state flows to parent via `Validator` interface
+5. **Minimal Implementation**: Sub-forms only implement `createFormGroup()` - that's it!
+6. **Type-Safe**: Full TypeScript support with generic typing
+7. **OnPush Change Detection**: Optimized performance with `ChangeDetectionStrategy.OnPush`
+8. **Comprehensive Testing**: 186 Playwright E2E tests covering all scenarios
 
 ## Project Structure
 
 ```
 src/app/
 ├── shared/
-│   └── base-sub-form.ts                    # Abstract base class for all sub-forms
+│   └── base-sub-form.ts                           # Abstract base class implementing CVA
 ├── components/
-│   ├── book-name-sub-form/
-│   │   └── book-name-sub-form.component.ts # Book name input sub-form
-│   ├── reservation-date-sub-form/
-│   │   └── reservation-date-sub-form.component.ts # Date picker sub-form
+│   ├── reservation-details-sub-form/
+│   │   └── reservation-details-sub-form.component.ts # Reservation details sub-form
 │   └── book-reservation-form/
-│       └── book-reservation-form.component.ts # Parent form that aggregates sub-forms
-└── app.ts                                  # Root component
+│       └── book-reservation-form.component.ts     # Parent form aggregating sub-forms
+└── app.component.ts                               # Root component
 ```
 
 ## How It Works
 
 ### 1. Base Sub-Form Class
 
-The `BaseSubForm` abstract class handles all the boilerplate:
+The `BaseSubForm<T>` abstract class handles all CVA boilerplate:
 
-- ✅ Implements `ControlValueAccessor`
-- ✅ Implements `Validator` for validation propagation
-- ✅ Manages form lifecycle and cleanup
-- ✅ Handles value changes and status updates
-- ✅ Propagates changes to parent form
+- ✅ Implements `ControlValueAccessor` interface
+  - `writeValue()`: Handles parent → child value flow with smart semantics
+  - `registerOnChange()`: Registers callback for child → parent updates
+  - `registerOnTouched()`: Registers callback for touch events
+  - `setDisabledState()`: Handles enabled/disabled state from parent
+- ✅ Implements `Validator` interface for validation propagation
+- ✅ Manages form lifecycle and automatic cleanup via `DestroyRef`
+- ✅ Propagates internal form changes to parent automatically
+- ✅ Emits initial default values to parent on initialization
 
 **Child classes only need to**:
-1. Extend `BaseSubForm`
+1. Extend `BaseSubForm<YourValueType>`
 2. Implement `createFormGroup()` to define their schema
-3. Call `initializeForm()` in `ngOnInit`
+
+That's it! No `ngOnInit` override needed, no manual CVA wiring required.
 
 ### 2. Example Sub-Form
 
-Here's how simple a sub-form becomes:
+Here's a real example from this repo:
 
 ```typescript
-export class BookNameSubFormComponent extends BaseSubForm<BookNameFormValue> implements OnInit {
+@Component({
+  selector: 'app-reservation-details-sub-form',
+  standalone: true,
+  imports: [ReactiveFormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<!-- Your template here -->`,
+})
+export class ReservationDetailsSubFormComponent extends BaseSubForm<ReservationDetailsFormValue> {
 
-  ngOnInit(): void {
-    this.initializeForm();
-  }
+  deliveryMethodControl = new FormControl<DeliveryMethodType>('pickup', {
+    validators: [Validators.required],
+  });
+
+  reservationDateControl = new FormControl(this.getInitialDate(), {
+    validators: [Validators.required, futureDateValidator()],
+  });
 
   // This is the ONLY method you need to implement!
-  protected createFormGroup(): FormGroup {
+  protected createFormGroup() {
     return new FormGroup({
-      bookName: new FormControl('', [
-        Validators.required,
-        Validators.minLength(3)
-      ])
+      deliveryMethod: this.deliveryMethodControl,
+      reservationDate: this.reservationDateControl,
     });
+  }
+
+  private getInitialDate(): string {
+    const initialDate = new Date();
+    initialDate.setDate(initialDate.getDate() + 7);
+    return initialDate.toISOString().split('T')[0];
   }
 }
 ```
 
 That's it! No need to:
-- Manually implement `ControlValueAccessor` methods
+- Manually implement `ControlValueAccessor` methods (`writeValue`, `registerOnChange`, etc.)
+- Override `ngOnInit` to call initialization
 - Set up `onChange`/`onTouched` callbacks
-- Handle validation propagation
-- Manage subscriptions and cleanup
+- Handle validation propagation to parent
+- Manage subscriptions and cleanup (handled by `DestroyRef`)
 
-### 3. Parent Form
+### 3. Parent Form Usage
 
-The parent form is **completely ignorant** of child schemas:
+The parent form treats sub-forms as simple form controls:
 
 ```typescript
+@Component({
+  selector: 'app-book-reservation-form',
+  template: `
+    <form [formGroup]="form">
+      <app-reservation-details-sub-form formControlName="reservationDetails" />
+
+      <button [disabled]="form.invalid" (click)="onSubmit()">
+        Submit Reservation
+      </button>
+    </form>
+  `
+})
 export class BookReservationFormComponent implements OnInit {
   form!: FormGroup;
 
   ngOnInit(): void {
     // Parent only knows control names, not internal structure!
     this.form = new FormGroup({
-      bookName: new FormControl(null),
-      reservationDate: new FormControl(null)
+      reservationDetails: new FormControl(null)
     });
+  }
+
+  onSubmit(): void {
+    console.log(this.form.value);
+    // { reservationDetails: { deliveryMethod: 'pickup', reservationDate: '2025-11-15' } }
   }
 }
 ```
 
-And in the template:
+### 4. Smart `writeValue()` Handling
 
-```html
-<form [formGroup]="form">
-  <app-book-name-sub-form formControlName="bookName" />
-  <app-reservation-date-sub-form formControlName="reservationDate" />
-</form>
+The `BaseSubForm` implements intelligent value handling that distinguishes between different update scenarios:
+
+| Value | Behavior | Use Case |
+|-------|----------|----------|
+| `undefined` | Reset to defaults (emits events) | User clicks "Reset Form" button |
+| `null` | Clear all fields (silent) | Parent programmatically clears the form |
+| `{...}` | Update with data (silent) | API data loads, parent patches value |
+
+**Example:**
+```typescript
+// Reset to defaults - sub-form tells parent what defaults are
+parentForm.reset();  // Sends undefined → child resets and emits defaults
+
+// Clear form - parent already knows it's null
+parentForm.patchValue({ reservationDetails: null });  // Silent clear
+
+// Update with API data - parent already has this data
+parentForm.patchValue({ reservationDetails: apiData });  // Silent update
 ```
+
+**Why this matters:** The `emitEvent` flag is carefully managed to prevent circular updates while ensuring the parent stays in sync when needed.
 
 ## Benefits
 
@@ -135,65 +188,95 @@ npm install
 
 # Start development server
 npm start
+# Opens automatically at http://localhost:4200
 
-# Open http://localhost:4200 in your browser
+# Run E2E tests
+npm test
 ```
 
-## Example: Book Reservation Form
+## Testing
 
-The demo implements a simple book reservation form with:
-
-1. **Book Name Field** (separate sub-form)
-   - Required validation
-   - Minimum length validation (3 characters)
-   - Real-time error display
-
-2. **Reservation End Date Field** (separate sub-form)
-   - Required validation
-   - Custom validator (date must be in the future)
-   - Real-time error display
-
-3. **Parent Form**
-   - Aggregates both sub-forms
-   - Displays overall form validity status
-   - Shows individual sub-form validity
-   - Handles form submission
+This project includes comprehensive E2E testing:
+- **186 Playwright tests** covering all form scenarios
+- Tests for value propagation, validation, reset/clear, and edge cases
+- See [TESTING.md](./TESTING.md) for details
 
 ## Validation Propagation
 
-Validation flows automatically:
+The `BaseSubForm` implements Angular's `Validator` interface to propagate validation state to the parent:
+
+```typescript
+// In BaseSubForm
+validate(): ValidationErrors | null {
+  return this.form?.invalid ? { subFormInvalid: true } : null;
+}
+```
+
+**How it works:**
 
 ```
-Sub-Form validates internally
+User types in child form field
        ↓
-BaseSubForm.validate() checks sub-form validity
+Child internal FormGroup validates
        ↓
-Parent form control receives validation result
+Angular calls validate() on parent control
+       ↓
+Parent control receives { subFormInvalid: true } or null
        ↓
 Parent form updates its validity status
+       ↓
+UI reflects validation state (e.g., disabled submit button)
+```
+
+**In the parent:**
+```typescript
+// Check if sub-form is invalid
+parentForm.get('reservationDetails')?.hasError('subFormInvalid')  // true/false
+
+// Parent form automatically becomes invalid if child is invalid
+parentForm.valid  // false when any sub-form is invalid
 ```
 
 The parent form's submit button automatically disables when **any** sub-form is invalid!
 
+## Demo Application
+
+The demo implements a book reservation form with:
+
+1. **Reservation Details Sub-Form**
+   - Delivery method selection (radio buttons: pickup/delivery)
+   - Reservation end date (with future date validation)
+   - All validations are encapsulated within the sub-form
+
+2. **Parent Form**
+   - Aggregates the sub-form
+   - Displays overall form validity
+   - Handles form submission
+   - Reset and clear functionality
+
 ## Extending the Pattern
 
-To add a new field:
+To add a new sub-form:
 
-1. Create a new sub-form component:
+**Step 1:** Create a new sub-form component:
 
 ```typescript
+export interface MyFieldFormValue {
+  myField: string;
+}
+
 @Component({
   selector: 'app-my-field-sub-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  template: `<!-- Your template -->`,
+  imports: [ReactiveFormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div [formGroup]="form">
+      <input formControlName="myField" placeholder="Enter value" />
+    </div>
+  `,
 })
 export class MyFieldSubFormComponent extends BaseSubForm<MyFieldFormValue> {
-
-  ngOnInit(): void {
-    this.initializeForm();
-  }
-
   protected createFormGroup(): FormGroup {
     return new FormGroup({
       myField: new FormControl('', [Validators.required])
@@ -202,34 +285,39 @@ export class MyFieldSubFormComponent extends BaseSubForm<MyFieldFormValue> {
 }
 ```
 
-2. Add to parent form:
+**Step 2:** Add to parent form:
 
 ```typescript
 this.form = new FormGroup({
-  bookName: new FormControl(null),
-  reservationDate: new FormControl(null),
+  reservationDetails: new FormControl(null),
   myField: new FormControl(null), // ← Add this
 });
 ```
 
-3. Add to template:
+**Step 3:** Add to template:
 
 ```html
 <app-my-field-sub-form formControlName="myField" />
 ```
 
-Done! The new field is fully integrated with validation propagation!
+Done! The new sub-form is fully integrated with:
+- ✅ Automatic value propagation (parent ↔ child)
+- ✅ Validation propagation to parent
+- ✅ Reset/clear functionality
+- ✅ Disabled state handling
 
 ## Key Takeaways
 
-- ✅ **Clean Architecture**: Clear separation between parent and child forms
-- ✅ **Minimal Boilerplate**: Focus on schema definition, not infrastructure
-- ✅ **Automatic Validation**: Propagates seamlessly without manual wiring
-- ✅ **Type-Safe**: Full TypeScript support
-- ✅ **Scalable**: Easy to add new fields without touching existing code
-- ✅ **Maintainable**: Changes are localized to individual components
-- ✅ **OnPush Change Detection**: All components use `ChangeDetectionStrategy.OnPush` for optimal performance
-- ✅ **Comprehensive Tests**: 186 Playwright E2E tests covering all scenarios
+- ✅ **ControlValueAccessor Done Right**: Clean implementation of Angular's CVA interface
+- ✅ **Minimal Boilerplate**: Implement only `createFormGroup()` - everything else is automatic
+- ✅ **Smart Value Handling**: Intelligent `writeValue()` with `undefined`/`null`/value semantics
+- ✅ **Automatic Validation**: Child validation state propagates to parent via `Validator` interface
+- ✅ **Type-Safe**: Generic `BaseSubForm<T>` with full TypeScript support
+- ✅ **Modern Angular**: Uses `inject()`, `DestroyRef`, and standalone components
+- ✅ **OnPush Change Detection**: Optimized performance with `ChangeDetectionStrategy.OnPush`
+- ✅ **Production-Ready**: 186 Playwright E2E tests covering all edge cases
+- ✅ **Scalable**: Add new sub-forms without touching existing code
+- ✅ **Maintainable**: Each sub-form is self-contained with its own validation and UI
 
 ## Additional Documentation
 
